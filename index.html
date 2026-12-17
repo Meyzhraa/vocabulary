@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jago Vocab! ⭐ - Basic One</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Global playful font & pastel theme */
+    body {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #FFF5F8 0%, #F0F9FF 45%, #F5F3FF 100%);
+      min-height: 100vh;
+      color: #334155;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Soft bubble button effect */
+    .btn-bubbly {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+    .btn-bubbly:active {
+      transform: scale(0.94) translateY(2px);
+    }
+
+    /* 3D Flashcard Flip */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 2rem;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-pop { animation: popIn 0.3s ease-out forwards; }
+    .animate-shake { animation: shake 0.4s ease-in-out; }
+    .animate-float { animation: floatSlow 3s ease-in-out infinite; }
+
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+  </style>
+</head>
+<body class="pb-10">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/80 border-b-2 border-pink-100 shadow-sm">
+    <div class="max-w-xl mx-auto px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+          <span class="text-3xl animate-float">🌟</span>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 bg-clip-text text-transparent leading-tight">
+              Jago Vocab! ⭐
+            </h1>
+            <p class="text-[11px] font-semibold text-slate-400 -mt-0.5">Basic One • Kelas 1 SD</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- Total Stars Badge -->
+          <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 text-amber-700 px-3 py-1 rounded-full font-bold text-sm shadow-sm">
+            <span>⭐</span>
+            <span id="header-stars">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar out of 100 words -->
+      <div class="mt-2.5 flex items-center gap-2.5">
+        <div class="flex-1 h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200 p-0.5">
+          <div id="header-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <span id="header-progress-text" class="text-xs font-bold text-slate-600 whitespace-nowrap">0 / 100 Hafal</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <main class="max-w-xl mx-auto px-4 pt-4">
+
+    <!-- ==================== VIEW: HOME / SELECTOR ==================== -->
+    <section id="view-home" class="space-y-5 animate-pop">
+      <!-- Friendly Welcome Card -->
+      <div class="bg-white/90 border-2 border-purple-100 rounded-3xl p-4 shadow-md flex items-center gap-3.5">
+        <div class="text-4xl bg-purple-50 p-2.5 rounded-2xl border border-purple-100">🎒</div>
+        <div class="flex-1">
+          <h2 class="text-base sm:text-lg font-bold text-slate-700">Ayo Semangat Latihan!</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Pilih level 10 kata biar gampang hafal, lalu mainkan 3 game seru!</p>
+        </div>
+      </div>
+
+      <!-- Step 1: Choose Game Mode -->
+      <div>
+        <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2.5 px-1">1. Pilih Mode Main</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="selectMode('flashcard')" id="mode-btn-flashcard" class="btn-bubbly text-left bg-gradient-to-br from-sky-100 to-blue-100 border-2 border-sky-300 rounded-3xl p-3.5 shadow-sm">
+            <div class="text-3xl mb-1">🃏</div>
+            <div class="font-bold text-sky-900 text-base leading-snug">Kartu Pintar</div>
+            <div class="text-[11px] font-semibold text-sky-700/80">Flashcard & Suara</div>
+          </button>
+
+          <button onclick="selectMode('quiz')" id="mode-btn-quiz" class="btn-bubbly text-left bg-gradient-to-br from-pink-100 to-rose-100 border-2 border-pink-300 rounded-3xl p-3.5 shadow-sm">
+            <div class="text-3xl mb-1">🎯</div>
+            <div class="font-bold text-pink-900 text-base leading-snug">Tebak Kata</div>
+            <div class="text-[11px] font-semibold text-pink-700/80">Kuis 3 Pilihan</div>
+          </button>
+
+          <button onclick="selectMode('spell')" id="mode-btn-spell" class="btn-bubbly text-left bg-gradient-to-br from-amber-100 to-yellow-100 border-2 border-amber-300 rounded-3xl p-3.5 shadow-sm">
+            <div class="text-3xl mb-1">🔤</div>
+            <div class="font-bold text-amber-900 text-base leading-snug">Susun Huruf</div>
+            <div class="text-[11px] font-semibold text-amber-700/80">Latihan Ejaan</div>
+          </button>
+
+          <button onclick="openDictionary()" class="btn-bubbly text-left bg-gradient-to-br from-emerald-100 to-teal-100 border-2 border-emerald-300 rounded-3xl p-3.5 shadow-sm">
+            <div class="text-3xl mb-1">📖</div>
+            <div class="font-bold text-emerald-900 text-base leading-snug">Daftar 100 Kata</div>
+            <div class="text-[11px] font-semibold text-emerald-700/80">Cari & Dengar</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Choose Level / Batch -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5 px-1">
+          <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider">2. Pilih Level (10 Kata)</h3>
+          <span id="selected-mode-pill" class="text-[11px] font-bold bg-sky-100 text-sky-700 px-2.5 py-0.5 rounded-full border border-sky-200">
+            Mode: Kartu Pintar
+          </span>
+        </div>
+
+        <!-- Random All Button -->
+        <button onclick="startGame('all')" class="btn-bubbly w-full mb-3 bg-gradient-to-r from-purple-500 via-pink-500 to-amber-400 text-white font-bold rounded-2xl p-3.5 shadow-md flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🎲</span>
+            <div class="text-left">
+              <div class="text-base leading-tight">Acak Semua (1–100)</div>
+              <div class="text-[11px] font-medium text-white/90">Tantangan lengkap 100 kata!</div>
+            </div>
+          </div>
+          <span class="bg-white/25 px-3 py-1 rounded-full text-xs">Mulai ▶</span>
+        </button>
+
+        <!-- 10 Level Grid -->
+        <div id="level-grid" class="grid grid-cols-2 gap-2.5">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+
+      <!-- Reset Progress Button -->
+      <div class="text-center pt-2">
+        <button onclick="askResetProgress()" class="text-xs font-semibold text-slate-400 hover:text-rose-500 underline">
+          Ulangi semua hafalan & bintang dari awal
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FLASHCARD ==================== -->
+    <section id="view-flashcard" class="hidden space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <button onclick="goHome()" class="btn-bubbly bg-white border-2 border-slate-200 text-slate-600 px-3.5 py-1.5 rounded-full font-bold text-sm shadow-sm">
+          ← Kembali
+        </button>
+        <div id="fc-badge" class="bg-sky-100 text-sky-700 border border-sky-200 px-3 py-1 rounded-full font-bold text-xs">
+          Level 1 (1–10)
+        </div>
+        <div id="fc-counter" class="text-sm font-bold text-slate-500">1 / 10</div>
+      </div>
+
+      <p class="text-center text-xs font-semibold text-slate-400">Ketuk kartu untuk membalik! 🔄</p>
+
+      <!-- Flip Card -->
+      <div class="perspective-1000 w-full h-80 sm:h-96 cursor-pointer" onclick="flipCard()">
+        <div id="fc-inner" class="flip-card-inner">
+          <!-- Front (Indonesian + Emoji) -->
+          <div class="flip-card-front bg-white border-4 border-sky-200 shadow-xl flex flex-col items-center justify-center p-6">
+            <span id="fc-num" class="absolute top-4 left-5 text-xs font-bold bg-slate-100 text-slate-500 px-2.5 py-1 rounded-full">#1</span>
+            <span id="fc-mastered-badge" class="hidden absolute top-4 right-5 text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-300 px-2.5 py-1 rounded-full">✅ Hafal</span>
+            <div id="fc-emoji-front" class="text-7xl sm:text-8xl mb-4 animate-float">👗</div>
+            <div class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-1">Bahasa Indonesia</div>
+            <div id="fc-id" class="text-3xl sm:text-4xl font-bold text-slate-800">Baju Wanita</div>
+            <div class="mt-5 text-xs font-semibold text-slate-400 bg-slate-50 px-3 py-1.5 rounded-full">Ketuk untuk lihat Bahasa Inggrisnya →</div>
+          </div>
+
+          <!-- Back (English + Emoji) -->
+          <div class="flip-card-back bg-gradient-to-br from-sky-50 to-indigo-50 border-4 border-indigo-300 shadow-xl flex flex-col items-center justify-center p-6">
+            <div id="fc-emoji-back" class="text-6xl mb-3">👗</div>
+            <div class="text-xs font-bold uppercase tracking-widest text-indigo-400 mb-1">Bahasa Inggris</div>
+            <div id="fc-en" class="text-4xl sm:text-5xl font-bold text-indigo-700 tracking-wide mb-2">Dress</div>
+            <div id="fc-id-sub" class="text-base font-semibold text-slate-500 mb-4">Baju Wanita</div>
+            <button onclick="event.stopPropagation(); speakCurrentFlashcard();" class="btn-bubbly bg-indigo-500 hover:bg-indigo-600 text-white font-bold px-5 py-2.5 rounded-full shadow-md flex items-center gap-2 text-base">
+              <span>Dengar Suara</span> <span>🔊</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="speakCurrentFlashcard()" class="btn-bubbly bg-white border-2 border-indigo-200 text-indigo-600 font-bold py-3 rounded-2xl shadow-sm flex items-center justify-center gap-2">
+          <span>🔊</span> Dengar Suara
+        </button>
+        <button onclick="toggleMasteredFlashcard()" id="fc-btn-master" class="btn-bubbly bg-emerald-100 border-2 border-emerald-300 text-emerald-800 font-bold py-3 rounded-2xl shadow-sm flex items-center justify-center gap-2">
+          <span>✅</span> Sudah Hafal
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <button onclick="prevFlashcard()" class="btn-bubbly flex-1 bg-white border-2 border-slate-200 text-slate-700 font-bold py-3.5 rounded-2xl shadow-sm">
+          ⬅ Sebelumnya
+        </button>
+        <button onclick="nextFlashcard()" class="btn-bubbly flex-1 bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-bold py-3.5 rounded-2xl shadow-md">
+          Selanjutnya ➡
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: QUIZ (TEBAK KATA) ==================== -->
+    <section id="view-quiz" class="hidden space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <button onclick="goHome()" class="btn-bubbly bg-white border-2 border-slate-200 text-slate-600 px-3.5 py-1.5 rounded-full font-bold text-sm shadow-sm">
+          ← Kembali
+        </button>
+        <div id="qz-badge" class="bg-pink-100 text-pink-700 border border-pink-200 px-3 py-1 rounded-full font-bold text-xs">
+          Level 1 (1–10)
+        </div>
+        <div id="qz-score-pill" class="bg-amber-100 text-amber-700 border border-amber-200 px-3 py-1 rounded-full font-bold text-xs">
+          ⭐ 0 / 0
+        </div>
+      </div>
+
+      <!-- Progress Dots -->
+      <div class="h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
+        <div id="qz-progress" class="h-full bg-gradient-to-r from-pink-400 to-rose-500 transition-all duration-300" style="width: 10%"></div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="bg-white border-4 border-pink-200 rounded-3xl p-6 text-center shadow-lg">
+        <div class="text-xs font-bold uppercase tracking-widest text-pink-400 mb-2">Apa Bahasa Inggrisnya?</div>
+        <div id="qz-emoji" class="text-7xl sm:text-8xl mb-3 animate-float">🐍</div>
+        <div id="qz-id" class="text-3xl sm:text-4xl font-bold text-slate-800">Ular</div>
+        <div id="qz-num" class="text-xs font-bold text-slate-400 mt-1">Nomor #2</div>
+      </div>
+
+      <!-- 3 Exact Multiple Choice Options -->
+      <div id="qz-options" class="space-y-3">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Feedback Box -->
+      <div id="qz-feedback" class="hidden rounded-2xl p-3.5 text-center font-bold text-sm border-2"></div>
+
+      <!-- Next Button -->
+      <button id="qz-next-btn" onclick="nextQuizQuestion()" class="hidden btn-bubbly w-full bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold py-4 rounded-2xl shadow-md text-lg">
+        Lanjut Soal Berikutnya ➡
+      </button>
+    </section>
+
+    <!-- ==================== VIEW: SPELLING (SUSUN HURUF) ==================== -->
+    <section id="view-spell" class="hidden space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <button onclick="goHome()" class="btn-bubbly bg-white border-2 border-slate-200 text-slate-600 px-3.5 py-1.5 rounded-full font-bold text-sm shadow-sm">
+          ← Kembali
+        </button>
+        <div id="sp-badge" class="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-full font-bold text-xs">
+          Level 1 (1–10)
+        </div>
+        <div id="sp-counter" class="text-sm font-bold text-slate-500">1 / 10</div>
+      </div>
+
+      <div class="h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
+        <div id="sp-progress" class="h-full bg-gradient-to-r from-amber-400 to-orange-400 transition-all duration-300" style="width: 10%"></div>
+      </div>
+
+      <!-- Prompt Card -->
+      <div class="bg-white border-4 border-amber-200 rounded-3xl p-5 text-center shadow-lg">
+        <div class="flex items-center justify-between mb-1">
+          <span id="sp-num" class="text-xs font-bold bg-slate-100 text-slate-500 px-2.5 py-1 rounded-full">#1</span>
+          <div class="flex gap-1.5">
+            <button onclick="speakSpellingWord()" class="btn-bubbly bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full text-xs font-bold">
+              🔊 Dengar
+            </button>
+            <button onclick="giveSpellingHint()" class="btn-bubbly bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded-full text-xs font-bold">
+              💡 Bantuan
+            </button>
+          </div>
+        </div>
+        <div id="sp-emoji" class="text-6xl sm:text-7xl my-2 animate-float">👗</div>
+        <div id="sp-id" class="text-2xl sm:text-3xl font-bold text-slate-800">Baju Wanita</div>
+        <div class="text-xs font-semibold text-slate-400 mt-1">Ketuk huruf di bawah untuk menyusun kata Bahasa Inggrisnya!</div>
+
+        <!-- Answer Slots -->
+        <div id="sp-answer-slots" class="flex flex-wrap items-center justify-center gap-2 mt-5 min-h-[52px]">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+
+      <!-- Scrambled Letter Tiles -->
+      <div id="sp-tiles" class="flex flex-wrap items-center justify-center gap-2.5 py-2">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex gap-3">
+        <button onclick="clearSpellingInput()" class="btn-bubbly flex-1 bg-white border-2 border-slate-200 text-slate-600 font-bold py-3 rounded-2xl shadow-sm">
+          🔄 Ulangi
+        </button>
+        <button id="sp-next-btn" onclick="nextSpellingQuestion()" class="hidden btn-bubbly flex-1 bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-bold py-3 rounded-2xl shadow-md">
+          Lanjut ➡
+        </button>
+      </div>
+
+      <div id="sp-feedback" class="hidden rounded-2xl p-3 text-center font-bold text-sm border-2"></div>
+    </section>
+
+    <!-- ==================== VIEW: SUMMARY ==================== -->
+    <section id="view-summary" class="hidden animate-pop">
+      <div class="bg-white border-4 border-amber-200 rounded-3xl p-6 text-center shadow-xl space-y-4">
+        <div id="sum-emoji" class="text-7xl animate-float">🏆</div>
+        <h2 id="sum-title" class="text-2xl sm:text-3xl font-bold text-slate-800">Hebat Sekali!</h2>
+        <p id="sum-subtitle" class="text-sm font-semibold text-slate-500">Kamu sudah menyelesaikan level ini!</p>
+
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+            <div class="text-xs font-bold text-amber-600 uppercase">Skor Benar</div>
+            <div id="sum-score" class="text-3xl font-bold text-amber-700">10/10</div>
+          </div>
+          <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3">
+            <div class="text-xs font-bold text-purple-600 uppercase">Bintang Baru</div>
+            <div id="sum-stars" class="text-3xl font-bold text-purple-700">+10 ⭐</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5 pt-3">
+          <button onclick="replayCurrentGame()" class="btn-bubbly w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white font-bold py-3.5 rounded-2xl shadow-md text-base">
+            🔁 Main Lagi Level Ini
+          </button>
+          <button onclick="goHome()" class="btn-bubbly w-full bg-slate-100 border-2 border-slate-200 text-slate-700 font-bold py-3.5 rounded-2xl text-base">
+            🏠 Pilih Level Lain
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: DICTIONARY (100 WORDS) ==================== -->
+    <section id="view-dictionary" class="hidden space-y-3 animate-pop">
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="goHome()" class="btn-bubbly bg-white border-2 border-slate-200 text-slate-600 px-3.5 py-1.5 rounded-full font-bold text-sm shadow-sm">
+          ← Kembali
+        </button>
+        <h2 class="text-lg font-bold text-emerald-700">📖 Daftar 100 Kata</h2>
+        <div class="w-16"></div>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative">
+        <input
+          id="dict-search"
+          type="text"
+          oninput="renderDictionary()"
+          placeholder="Cari kata Indonesia atau Inggris..."
+          class="w-full bg-white border-2 border-emerald-200 focus:border-emerald-400 outline-none rounded-2xl py-3 pl-11 pr-4 text-sm font-semibold shadow-sm"
+        />
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg">🔍</span>
+      </div>
+
+      <!-- List -->
+      <div id="dict-list" class="space-y-2 pb-4">
+        <!-- Injected by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Confirm Modal (No native alert/confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border-4 border-rose-200 rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl animate-pop">
+      <div class="text-5xl mb-2">🥺</div>
+      <h3 class="text-lg font-bold text-slate-800 mb-1">Reset Semua Hafalan?</h3>
+      <p class="text-xs font-semibold text-slate-500 mb-5">Semua kata yang sudah hafal dan bintang akan kembali ke 0.</p>
+      <div class="flex gap-2.5">
+        <button onclick="closeResetModal()" class="btn-bubbly flex-1 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-2xl text-sm">Batal</button>
+        <button onclick="confirmResetProgress()" class="btn-bubbly flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-2xl text-sm shadow-sm">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT 100 VOCABULARY ITEMS (Basic One - Kelas 1 SD)
+    // =========================================================================
+    const VOCAB_DATA = [
+      { id: 1, indo: "Baju Wanita", eng: "Dress", options: ["Deer", "Drawer", "Dress"], emoji: "👗" },
+      { id: 2, indo: "Ular", eng: "Snake", options: ["Sheep", "Stone", "Snake"], emoji: "🐍" },
+      { id: 3, indo: "Toko", eng: "Shop", options: ["School", "Stamp", "Shop"], emoji: "🏪" },
+      { id: 4, indo: "Telepon", eng: "Telephone", options: ["Telephone", "Camera", "Cup"], emoji: "☎️" },
+      { id: 5, indo: "Surat", eng: "Letter", options: ["Letter", "Rubber", "Paper"], emoji: "✉️" },
+      { id: 6, indo: "Setip", eng: "Rubber", options: ["Rubber", "Ruler", "Rabbit"], emoji: "🧽" },
+      { id: 7, indo: "Sepeda", eng: "Bicycle", options: ["Bus", "Bicycle", "Building"], emoji: "🚲" },
+      { id: 8, indo: "Sekolah", eng: "School", options: ["Ship", "Stamp", "School"], emoji: "🏫" },
+      { id: 9, indo: "Sapi", eng: "Cow", options: ["Crocodile", "Camera", "Cow"], emoji: "🐄" },
+      { id: 10, indo: "Ranting", eng: "Stick", options: ["Stamp", "Stick", "Stone"], emoji: "🪵" },
+      { id: 11, indo: "Radio", eng: "Radio", options: ["Radio", "Ruler", "Rubber"], emoji: "📻" },
+      { id: 12, indo: "Pohon", eng: "Tree", options: ["Train", "Tiger", "Tree"], emoji: "🌳" },
+      { id: 13, indo: "Poci", eng: "Teapot", options: ["Train", "Teapot", "Tiger"], emoji: "🫖" },
+      { id: 14, indo: "Piring", eng: "Plate", options: ["Paper", "Pig", "Plate"], emoji: "🍽️" },
+      { id: 15, indo: "Peta", eng: "Map", options: ["Stamp", "Map", "Magazine"], emoji: "🗺️" },
+      { id: 16, indo: "Pesawat", eng: "Plane", options: ["Plate", "Pig", "Plane"], emoji: "✈️" },
+      { id: 17, indo: "Perpustakaan", eng: "Library", options: ["Letter", "Lion", "Library"], emoji: "📚" },
+      { id: 18, indo: "Perangko", eng: "Stamp", options: ["School", "Stamp", "Snake"], emoji: "🎟️" },
+      { id: 19, indo: "Penggaris", eng: "Ruler", options: ["Rubber", "Ruler", "Rabbit"], emoji: "📏" },
+      { id: 20, indo: "Mobil", eng: "Car", options: ["Car", "Church", "Clock"], emoji: "🚗" },
+      { id: 21, indo: "Mesjid", eng: "Mosque", options: ["Mosque", "Mouse", "Monkey"], emoji: "🕌" },
+      { id: 22, indo: "Mesin Ketik", eng: "Typewriter", options: ["Tiger", "Tree", "Typewriter"], emoji: "⌨️" },
+      { id: 23, indo: "Majalah", eng: "Magazine", options: ["Map", "Magazine", "Monkey"], emoji: "📰" },
+      { id: 24, indo: "Lilin", eng: "Candle", options: ["Cake", "Candle", "Cup"], emoji: "🕯️" },
+      { id: 25, indo: "Laci", eng: "Drawer", options: ["Drawer", "Flower", "Deer"], emoji: "🗄️" },
+      { id: 26, indo: "Kursi", eng: "Chair", options: ["Car", "Church", "Chair"], emoji: "🪑" },
+      { id: 27, indo: "Kue", eng: "Cake", options: ["Candle", "Cake", "Chair"], emoji: "🎂" },
+      { id: 28, indo: "Koran", eng: "Newspaper", options: ["Newspaper", "Bag", "Paper"], emoji: "🗞️" },
+      { id: 29, indo: "Komputer", eng: "Computer", options: ["Computer", "Camera", "Church"], emoji: "💻" },
+      { id: 30, indo: "Kertas", eng: "Paper", options: ["Picture", "Paper", "Letter"], emoji: "📄" },
+      { id: 31, indo: "Kereta", eng: "Train", options: ["Typewriter", "Tree", "Train"], emoji: "🚂" },
+      { id: 32, indo: "Kemeja", eng: "Shirt", options: ["Ship", "Shirt", "Stick"], emoji: "👔" },
+      { id: 33, indo: "Kapal Laut", eng: "Ship", options: ["Shop", "Ship", "School"], emoji: "🚢" },
+      { id: 34, indo: "Kancing Baju", eng: "Button", options: ["Bottle", "Bus", "Button"], emoji: "🔘" },
+      { id: 35, indo: "Kamera", eng: "Camera", options: ["Computer", "Camera", "Church"], emoji: "📷" },
+      { id: 36, indo: "Jam Dinding", eng: "Clock", options: ["Clock", "Cup", "Car"], emoji: "🕰️" },
+      { id: 37, indo: "Gereja", eng: "Church", options: ["Church", "Candle", "Chair"], emoji: "⛪" },
+      { id: 38, indo: "Gelas", eng: "Glass", options: ["Cup", "Glass", "Bottle"], emoji: "🥛" },
+      { id: 39, indo: "Gedung", eng: "Building", options: ["Bus", "Bicycle", "Building"], emoji: "🏢" },
+      { id: 40, indo: "Gambar", eng: "Picture", options: ["Plane", "Picture", "Plate"], emoji: "🖼️" },
+      { id: 41, indo: "Cangkir", eng: "Cup", options: ["Cup", "Cow", "Cake"], emoji: "☕" },
+      { id: 42, indo: "Burung", eng: "Bird", options: ["Bird", "Book", "Buffalo"], emoji: "🐦" },
+      { id: 43, indo: "Bunga", eng: "Flower", options: ["Flag", "Flower", "Fish"], emoji: "🌸" },
+      { id: 44, indo: "Buku Catatan", eng: "Note Book", options: ["Note Book", "Book", "Paper"], emoji: "📓" },
+      { id: 45, indo: "Buku", eng: "Book", options: ["Book", "Button", "Bottle"], emoji: "📕" },
+      { id: 46, indo: "Buaya", eng: "Crocodile", options: ["Cow", "Crocodile", "Cup"], emoji: "🐊" },
+      { id: 47, indo: "Botol", eng: "Bottle", options: ["Buffalo", "Bottle", "Book"], emoji: "🍾" },
+      { id: 48, indo: "Bis", eng: "Bus", options: ["Book", "Building", "Bus"], emoji: "🚌" },
+      { id: 49, indo: "Bendera", eng: "Flag", options: ["Fly", "Flag", "Fish"], emoji: "🚩" },
+      { id: 50, indo: "Batu", eng: "Stone", options: ["Sheep", "Stone", "Ship"], emoji: "🪨" },
+      { id: 51, indo: "Topi", eng: "Hat", options: ["Tie", "Bag", "Hat"], emoji: "🧢" },
+      { id: 52, indo: "Tikus", eng: "Mouse", options: ["Mosque", "Mouse", "Monkey"], emoji: "🐭" },
+      { id: 53, indo: "Tempat Tidur", eng: "Bed", options: ["Bed", "Bag", "Bell"], emoji: "🛏️" },
+      { id: 54, indo: "Tas", eng: "Bag", options: ["Bed", "Bag", "Bell"], emoji: "🎒" },
+      { id: 55, indo: "Sisir", eng: "Comb", options: ["Comb", "Mirror", "Ribbon"], emoji: "🪮" },
+      { id: 56, indo: "Singa", eng: "Lion", options: ["Lion", "Button", "Hen"], emoji: "🦁" },
+      { id: 57, indo: "Sepatu", eng: "Shoes", options: ["Shoes", "Sandals", "Soap"], emoji: "👟" },
+      { id: 58, indo: "Sendal", eng: "Sandals", options: ["Shoes", "Sandals", "Soap"], emoji: "🩴" },
+      { id: 59, indo: "Sabun", eng: "Soap", options: ["Shoes", "Soap", "Stove"], emoji: "🧼" },
+      { id: 60, indo: "Rusa", eng: "Deer", options: ["Duck", "Deer", "Donkey"], emoji: "🦌" },
+      { id: 61, indo: "Rumah", eng: "House", options: ["Bottle", "House", "Knife"], emoji: "🏠" },
+      { id: 62, indo: "Panci", eng: "Pan", options: ["Pan", "Fan", "Fork"], emoji: "🍳" },
+      { id: 63, indo: "Paku", eng: "Nail", options: ["Needle", "Nail", "Snail"], emoji: "🔩" },
+      { id: 64, indo: "Nampan", eng: "Tray", options: ["Tree", "Key", "Tray"], emoji: "🍱" },
+      { id: 65, indo: "Motor", eng: "Motorcycle", options: ["Motorcycle", "Car", "Mattress"], emoji: "🏍️" },
+      { id: 66, indo: "Monyet", eng: "Monkey", options: ["Mosque", "Mouse", "Monkey"], emoji: "🐒" },
+      { id: 67, indo: "Mangkok", eng: "Bowl", options: ["Bowl", "Pillow", "Bottle"], emoji: "🥣" },
+      { id: 68, indo: "Macan", eng: "Tiger", options: ["Tree", "Tiger", "Train"], emoji: "🐯" },
+      { id: 69, indo: "Liontin", eng: "Pendant", options: ["Pocket", "Pillow", "Pendant"], emoji: "💎" },
+      { id: 70, indo: "Lemari", eng: "Cupboard", options: ["Cupboard", "Comb", "Button"], emoji: "🚪" },
+      { id: 71, indo: "Lalat", eng: "Fly", options: ["Fly", "Flag", "Fish"], emoji: "🪰" },
+      { id: 72, indo: "Kunci", eng: "Key", options: ["Eel", "Key", "Tie"], emoji: "🔑" },
+      { id: 73, indo: "Kuda", eng: "Horse", options: ["Horse", "Hen", "Mouse"], emoji: "🐴" },
+      { id: 74, indo: "Korek Api", eng: "Match", options: ["Watch", "Whale", "Match"], emoji: "🔥" },
+      { id: 75, indo: "Kompor", eng: "Stove", options: ["Comb", "Button", "Stove"], emoji: "🍳" },
+      { id: 76, indo: "Kipas Angin", eng: "Fan", options: ["Pan", "Fan", "Fork"], emoji: "🪭" },
+      { id: 77, indo: "Kerbau", eng: "Buffalo", options: ["Buffalo", "Bottle", "Book"], emoji: "🐃" },
+      { id: 78, indo: "Kelinci", eng: "Rabbit", options: ["Rabbit", "Rubber", "Sheep"], emoji: "🐰" },
+      { id: 79, indo: "Keledai", eng: "Donkey", options: ["Donkey", "Duck", "Deer"], emoji: "🫏" },
+      { id: 80, indo: "Kasur", eng: "Mattress", options: ["Mattress", "Glasses", "Trousers"], emoji: "🛏️" },
+      { id: 81, indo: "Kambing", eng: "Goat", options: ["Hen", "Goat", "Donkey"], emoji: "🐐" },
+      { id: 82, indo: "Kalung", eng: "Necklace", options: ["Glasses", "Necklace", "Bracelet"], emoji: "📿" },
+      { id: 83, indo: "Kacamata", eng: "Glasses", options: ["Dress", "Glasses", "Shoes"], emoji: "👓" },
+      { id: 84, indo: "Jarum", eng: "Needle", options: ["Nail", "Needle", "Bell"], emoji: "🪡" },
+      { id: 85, indo: "Ikat Pinggang", eng: "Belt", options: ["Belt", "Bed", "Bell"], emoji: "🎗️" },
+      { id: 86, indo: "Ikan", eng: "Fish", options: ["Fish", "Fly", "Flag"], emoji: "🐟" },
+      { id: 87, indo: "Gosokan", eng: "Iron", options: ["Iron", "Ring", "Pan"], emoji: "💨" },
+      { id: 88, indo: "Gelang", eng: "Bracelet", options: ["Needle", "Bee", "Bracelet"], emoji: "💫" },
+      { id: 89, indo: "Domba", eng: "Sheep", options: ["Sheep", "Deer", "Tiger"], emoji: "🐑" },
+      { id: 90, indo: "Dasi", eng: "Tie", options: ["Hat", "Tie", "Key"], emoji: "👔" },
+      { id: 91, indo: "Cincin", eng: "Ring", options: ["Earring", "Ring", "Nail"], emoji: "💍" },
+      { id: 92, indo: "Cermin", eng: "Mirror", options: ["Mattress", "Match", "Mirror"], emoji: "🪞" },
+      { id: 93, indo: "Celana Panjang", eng: "Trousers", options: ["Mattress", "Glasses", "Trousers"], emoji: "👖" },
+      { id: 94, indo: "Bel", eng: "Bell", options: ["Bed", "Bag", "Bell"], emoji: "🔔" },
+      { id: 95, indo: "Bebek", eng: "Duck", options: ["Duck", "Deer", "Donkey"], emoji: "🦆" },
+      { id: 96, indo: "Bantal", eng: "Pillow", options: ["Bowl", "Pillow", "Bottle"], emoji: "🛋️" },
+      { id: 97, indo: "Babi", eng: "Pig", options: ["Pig", "Plane", "Plate"], emoji: "🐷" },
+      { id: 98, indo: "Ayam Betina", eng: "Hen", options: ["Horse", "Hen", "Mouse"], emoji: "🐔" },
+      { id: 99, indo: "Arloji", eng: "Watch", options: ["Watch", "Whale", "Match"], emoji: "⌚" },
+      { id: 100, indo: "Anting", eng: "Earring", options: ["Earring", "Ring", "Nail"], emoji: "✨" }
+    ];
+
+    // =========================================================================
+    // 2. STATE & LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'jago_vocab_basic1_v1';
+    let state = {
+      masteredIds: [], // array of vocab ids
+      stars: 0,
+      selectedMode: 'flashcard', // 'flashcard' | 'quiz' | 'spell'
+      currentLevel: 1, // 1..10 or 'all'
+      sessionList: [],
+      currentIndex: 0,
+      sessionScore: 0,
+      sessionStarsEarned: 0
+    };
+
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.masteredIds)) state.masteredIds = parsed.masteredIds;
+          if (typeof parsed.stars === 'number') state.stars = parsed.stars;
+        }
+      } catch (e) {
+        console.warn('Could not load progress', e);
+      }
+      updateHeaderUI();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          masteredIds: state.masteredIds,
+          stars: state.stars
+        }));
+      } catch (e) {
+        console.warn('Could not save progress', e);
+      }
+      updateHeaderUI();
+    }
+
+    function updateHeaderUI() {
+      document.getElementById('header-stars').textContent = state.stars;
+      const count = state.masteredIds.length;
+      document.getElementById('header-progress-text').textContent = `${count} / 100 Hafal`;
+      document.getElementById('header-progress-bar').style.width = `${count}%`;
+    }
+
+    // =========================================================================
+    // 3. AUDIO (Web Audio API SFX) & SPEECH (Web Speech API TTS)
+    // =========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.12) {
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playSoundCorrect() {
+      playTone(523.25, 0.12, 'triangle', 0, 0.15);   // C5
+      playTone(659.25, 0.12, 'triangle', 0.08, 0.15); // E5
+      playTone(783.99, 0.22, 'triangle', 0.16, 0.18); // G5
+    }
+
+    function playSoundWrong() {
+      playTone(260, 0.15, 'sawtooth', 0, 0.08);
+      playTone(210, 0.22, 'sawtooth', 0.12, 0.08);
+    }
+
+    function playSoundWin() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, 0.25, 'triangle', i * 0.11, 0.16));
+    }
+
+    function playSoundPop() {
+      playTone(600, 0.06, 'sine', 0, 0.07);
+    }
+
+    function speakWord(text) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 0.85; // slightly slower for 1st graders
+        utter.pitch = 1.08;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. CONFETTI CELEBRATION
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti(count = 70) {
+      const colors = ['#F472B6', '#38BDF8', '#FBBF24', '#34D399', '#A78BFA', '#FB7185'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * 100,
+          r: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: 3 + Math.random() * 4,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.2
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach((p, i) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.angle += p.spin;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.angle);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+        cCtx.restore();
+      });
+      confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 40);
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION & HOME VIEW
+    // =========================================================================
+    const VIEWS = ['view-home', 'view-flashcard', 'view-quiz', 'view-spell', 'view-summary', 'view-dictionary'];
+
+    function showView(viewId) {
+      VIEWS.forEach(v => document.getElementById(v).classList.add('hidden'));
+      document.getElementById(viewId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goHome() {
+      playSoundPop();
+      renderLevelGrid();
+      showView('view-home');
+    }
+
+    function selectMode(mode) {
+      playSoundPop();
+      state.selectedMode = mode;
+      const modeNames = {
+        flashcard: { label: 'Mode: Kartu Pintar', cls: 'bg-sky-100 text-sky-700 border-sky-200' },
+        quiz: { label: 'Mode: Tebak Kata', cls: 'bg-pink-100 text-pink-700 border-pink-200' },
+        spell: { label: 'Mode: Susun Huruf', cls: 'bg-amber-100 text-amber-800 border-amber-300' }
+      };
+      const pill = document.getElementById('selected-mode-pill');
+      pill.textContent = modeNames[mode].label;
+      pill.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${modeNames[mode].cls}`;
+
+      ['flashcard', 'quiz', 'spell'].forEach(m => {
+        const btn = document.getElementById(`mode-btn-${m}`);
+        if (m === mode) {
+          btn.classList.add('ring-4', 'ring-offset-1', 'ring-purple-300', 'scale-[1.02]');
+        } else {
+          btn.classList.remove('ring-4', 'ring-offset-1', 'ring-purple-300', 'scale-[1.02]');
+        }
+      });
+    }
+
+    function renderLevelGrid() {
+      const grid = document.getElementById('level-grid');
+      grid.innerHTML = '';
+      for (let lvl = 1; lvl <= 10; lvl++) {
+        const start = (lvl - 1) * 10 + 1;
+        const end = lvl * 10;
+        const items = VOCAB_DATA.slice(start - 1, end);
+        const masteredCount = items.filter(it => state.masteredIds.includes(it.id)).length;
+        const isDone = masteredCount === 10;
+
+        const btn = document.createElement('button');
+        btn.onclick = () => startGame(lvl);
+        btn.className = `btn-bubbly text-left rounded-2xl p-3 border-2 shadow-sm flex items-center justify-between ${
+          isDone
+            ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+            : 'bg-white border-slate-200 hover:border-purple-300 text-slate-700'
+        }`;
+        btn.innerHTML = `
+          <div>
+            <div class="font-bold text-sm">Level ${lvl} ${isDone ? '✅' : ''}</div>
+            <div class="text-[11px] font-semibold text-slate-400">Kata ${start}–${end}</div>
+          </div>
+          <div class="text-xs font-bold px-2 py-0.5 rounded-full ${
+            isDone ? 'bg-emerald-200 text-emerald-800' : 'bg-slate-100 text-slate-600'
+          }">${masteredCount}/10</div>
+        `;
+        grid.appendChild(btn);
+      }
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startGame(level) {
+      playSoundPop();
+      state.currentLevel = level;
+      state.currentIndex = 0;
+      state.sessionScore = 0;
+      state.sessionStarsEarned = 0;
+
+      if (level === 'all') {
+        state.sessionList = shuffleArray(VOCAB_DATA);
+      } else {
+        const start = (level - 1) * 10;
+        const batch = VOCAB_DATA.slice(start, start + 10);
+        state.sessionList = state.selectedMode === 'flashcard' ? batch : shuffleArray(batch);
+      }
+
+      if (state.selectedMode === 'flashcard') initFlashcard();
+      else if (state.selectedMode === 'quiz') initQuiz();
+      else if (state.selectedMode === 'spell') initSpelling();
+    }
+
+    function replayCurrentGame() {
+      startGame(state.currentLevel);
+    }
+
+    function getLevelLabel() {
+      if (state.currentLevel === 'all') return 'Acak (1–100)';
+      const s = (state.currentLevel - 1) * 10 + 1;
+      const e = state.currentLevel * 10;
+      return `Level ${state.currentLevel} (${s}–${e})`;
+    }
+
+    function showSummary() {
+      playSoundWin();
+      const total = state.sessionList.length;
+      const pct = total > 0 ? Math.round((state.sessionScore / total) * 100) : 100;
+      document.getElementById('sum-score').textContent = `${state.sessionScore}/${total}`;
+      document.getElementById('sum-stars').textContent = `+${state.sessionStarsEarned} ⭐`;
+
+      if (pct >= 80) {
+        document.getElementById('sum-emoji').textContent = '🏆';
+        document.getElementById('sum-title').textContent = 'Luar Biasa! Juara!';
+        document.getElementById('sum-subtitle').textContent = 'Kamu siap banget buat lomba!';
+        launchConfetti(90);
+      } else if (pct >= 50) {
+        document.getElementById('sum-emoji').textContent = '🎉';
+        document.getElementById('sum-title').textContent = 'Kerja Bagus!';
+        document.getElementById('sum-subtitle').textContent = 'Sedikit latihan lagi pasti makin jago!';
+        launchConfetti(45);
+      } else {
+        document.getElementById('sum-emoji').textContent = '💪';
+        document.getElementById('sum-title').textContent = 'Ayo Coba Lagi!';
+        document.getElementById('sum-subtitle').textContent = 'Gak apa-apa, pelan-pelan pasti hafal!';
+      }
+
+      showView('view-summary');
+    }
+
+    // =========================================================================
+    // 6. MODE 1: KARTU PINTAR (FLASHCARD)
+    // =========================================================================
+    function initFlashcard() {
+      document.getElementById('fc-badge').textContent = getLevelLabel();
+      renderFlashcard();
+      showView('view-flashcard');
+    }
+
+    function renderFlashcard() {
+      const item = state.sessionList[state.currentIndex];
+      const inner = document.getElementById('fc-inner');
+      inner.classList.remove('flipped');
+
+      document.getElementById('fc-counter').textContent = `${state.currentIndex + 1} / ${state.sessionList.length}`;
+      document.getElementById('fc-num').textContent = `#${item.id}`;
+      document.getElementById('fc-emoji-front').textContent = item.emoji;
+      document.getElementById('fc-emoji-back').textContent = item.emoji;
+      document.getElementById('fc-id').textContent = item.indo;
+      document.getElementById('fc-id-sub').textContent = item.indo;
+      document.getElementById('fc-en').textContent = item.eng;
+
+      const isMastered = state.masteredIds.includes(item.id);
+      document.getElementById('fc-mastered-badge').classList.toggle('hidden', !isMastered);
+      const masterBtn = document.getElementById('fc-btn-master');
+      if (isMastered) {
+        masterBtn.innerHTML = '<span>💚</span> Sudah Hafal!';
+        masterBtn.className = 'btn-bubbly bg-emerald-500 border-2 border-emerald-600 text-white font-bold py-3 rounded-2xl shadow-sm flex items-center justify-center gap-2';
+      } else {
+        masterBtn.innerHTML = '<span>✅</span> Sudah Hafal';
+        masterBtn.className = 'btn-bubbly bg-emerald-100 border-2 border-emerald-300 text-emerald-800 font-bold py-3 rounded-2xl shadow-sm flex items-center justify-center gap-2';
+      }
+    }
+
+    function flipCard() {
+      playSoundPop();
+      const inner = document.getElementById('fc-inner');
+      const nowFlipped = inner.classList.toggle('flipped');
+      if (nowFlipped) {
+        const item = state.sessionList[state.currentIndex];
+        setTimeout(() => speakWord(item.eng), 180);
+      }
+    }
+
+    function speakCurrentFlashcard() {
+      const item = state.sessionList[state.currentIndex];
+      speakWord(item.eng);
+    }
+
+    function toggleMasteredFlashcard() {
+      const item = state.sessionList[state.currentIndex];
+      const idx = state.masteredIds.indexOf(item.id);
+      if (idx === -1) {
+        state.masteredIds.push(item.id);
+        state.stars += 1;
+        playSoundCorrect();
+        launchConfetti(25);
+      } else {
+        state.masteredIds.splice(idx, 1);
+        playSoundPop();
+      }
+      saveProgress();
+      renderFlashcard();
+    }
+
+    function prevFlashcard() {
+      playSoundPop();
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+      } else {
+        state.currentIndex = state.sessionList.length - 1;
+      }
+      renderFlashcard();
+    }
+
+    function nextFlashcard() {
+      playSoundPop();
+      if (state.currentIndex < state.sessionList.length - 1) {
+        state.currentIndex++;
+      } else {
+        state.currentIndex = 0;
+      }
+      renderFlashcard();
+    }
+
+    // =========================================================================
+    // 7. MODE 2: TEBAK KATA (QUIZ - 3 EXACT OPTIONS)
+    // =========================================================================
+    let quizAnswered = false;
+
+    function initQuiz() {
+      document.getElementById('qz-badge').textContent = getLevelLabel();
+      renderQuizQuestion();
+      showView('view-quiz');
+    }
+
+    function renderQuizQuestion() {
+      quizAnswered = false;
+      const item = state.sessionList[state.currentIndex];
+      const total = state.sessionList.length;
+
+      document.getElementById('qz-score-pill').textContent = `⭐ ${state.sessionScore} / ${total}`;
+      document.getElementById('qz-progress').style.width = `${((state.currentIndex + 1) / total) * 100}%`;
+      document.getElementById('qz-emoji').textContent = item.emoji;
+      document.getElementById('qz-id').textContent = item.indo;
+      document.getElementById('qz-num').textContent = `Kata Nomor #${item.id}`;
+
+      const feedback = document.getElementById('qz-feedback');
+      feedback.classList.add('hidden');
+      document.getElementById('qz-next-btn').classList.add('hidden');
+
+      const optionsBox = document.getElementById('qz-options');
+      optionsBox.innerHTML = '';
+
+      item.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-bubbly w-full bg-white border-3 border-slate-200 hover:border-pink-300 text-slate-800 font-bold text-xl py-4 px-5 rounded-2xl shadow-sm flex items-center justify-between transition-all';
+        btn.innerHTML = `<span>${opt}</span><span class="text-slate-300 text-lg">⚪</span>`;
+        btn.onclick = () => checkQuizAnswer(opt, btn, item);
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function checkQuizAnswer(selected, btnEl, item) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const isCorrect = selected.toLowerCase() === item.eng.toLowerCase();
+      const allBtns = document.querySelectorAll('#qz-options button');
+      allBtns.forEach(b => {
+        b.disabled = true;
+        const txt = b.querySelector('span').textContent;
+        if (txt.toLowerCase() === item.eng.toLowerCase()) {
+          b.className = 'w-full bg-emerald-100 border-2 border-emerald-400 text-emerald-900 font-bold text-xl py-4 px-5 rounded-2xl shadow-md flex items-center justify-between';
+          b.querySelector('span:last-child').textContent = '✅';
+        }
+      });
+
+      const feedback = document.getElementById('qz-feedback');
+      feedback.classList.remove('hidden');
+
+      if (isCorrect) {
+        playSoundCorrect();
+        state.sessionScore++;
+        state.sessionStarsEarned++;
+        state.stars++;
+        if (!state.masteredIds.includes(item.id)) state.masteredIds.push(item.id);
+        saveProgress();
+
+        feedback.className = 'rounded-2xl p-3.5 text-center font-bold text-sm border-2 bg-emerald-50 border-emerald-300 text-emerald-700 animate-pop';
+        feedback.textContent = `🎉 Hebat! "${item.indo}" bahasa Inggrisnya "${item.eng}"!`;
+      } else {
+        playSoundWrong();
+        btnEl.className = 'w-full bg-rose-100 border-2 border-rose-400 text-rose-800 font-bold text-xl py-4 px-5 rounded-2xl shadow-sm flex items-center justify-between animate-shake';
+        btnEl.querySelector('span:last-child').textContent = '❌';
+
+        feedback.className = 'rounded-2xl p-3.5 text-center font-bold text-sm border-2 bg-rose-50 border-rose-300 text-rose-700 animate-pop';
+        feedback.textContent = `Belum tepat! Jawaban yang benar: "${item.eng}".`;
+      }
+
+      document.getElementById('qz-score-pill').textContent = `⭐ ${state.sessionScore} / ${state.sessionList.length}`;
+      setTimeout(() => speakWord(item.eng), 300);
+
+      const nextBtn = document.getElementById('qz-next-btn');
+      nextBtn.textContent = state.currentIndex < state.sessionList.length - 1 ? 'Lanjut Soal Berikutnya ➡' : 'Lihat Skor Akhir 🏆';
+      nextBtn.classList.remove('hidden');
+    }
+
+    function nextQuizQuestion() {
+      playSoundPop();
+      if (state.currentIndex < state.sessionList.length - 1) {
+        state.currentIndex++;
+        renderQuizQuestion();
+      } else {
+        showSummary();
+      }
+    }
+
+    // =========================================================================
+    // 8. MODE 3: SUSUN HURUF (SPELLING)
+    // =========================================================================
+    let spTargetChars = [];
+    let spCurrentInput = [];
+    let spTilePool = [];
+    let spSolved = false;
+
+    function initSpelling() {
+      document.getElementById('sp-badge').textContent = getLevelLabel();
+      renderSpellingQuestion();
+      showView('view-spell');
+    }
+
+    function renderSpellingQuestion() {
+      spSolved = false;
+      const item = state.sessionList[state.currentIndex];
+      const total = state.sessionList.length;
+
+      document.getElementById('sp-counter').textContent = `${state.currentIndex + 1} / ${total}`;
+      document.getElementById('sp-progress').style.width = `${((state.currentIndex + 1) / total) * 100}%`;
+      document.getElementById('sp-num').textContent = `#${item.id}`;
+      document.getElementById('sp-emoji').textContent = item.emoji;
+      document.getElementById('sp-id').textContent = item.indo;
+      document.getElementById('sp-next-btn').classList.add('hidden');
+      document.getElementById('sp-feedback').classList.add('hidden');
+
+      // Remove spaces for tile spelling (e.g. "Note Book" -> "NOTEBOOK")
+      const cleanWord = item.eng.replace(/\s+/g, '').toUpperCase();
+      spTargetChars = cleanWord.split('');
+      spCurrentInput = [];
+
+      // Create scrambled pool
+      spTilePool = shuffleArray(spTargetChars.map((ch, idx) => ({ id: idx, char: ch, used: false })));
+
+      renderSpellingBoard();
+    }
+
+    function renderSpellingBoard() {
+      const slotsEl = document.getElementById('sp-answer-slots');
+      slotsEl.innerHTML = '';
+
+      spTargetChars.forEach((_, idx) => {
+        const slot = document.createElement('button');
+        const filled = spCurrentInput[idx];
+        slot.className = filled
+          ? 'w-10 h-12 sm:w-12 sm:h-14 rounded-xl bg-amber-400 text-white font-bold text-xl sm:text-2xl shadow-md border-2 border-amber-500 transition-all'
+          : 'w-10 h-12 sm:w-12 sm:h-14 rounded-xl bg-amber-50 border-2 border-dashed border-amber-300 text-amber-300 font-bold text-xl';
+        slot.textContent = filled ? filled.char : '';
+        if (filled && !spSolved) {
+          slot.onclick = () => removeSpellingLetter(idx);
+        }
+        slotsEl.appendChild(slot);
+      });
+
+      const tilesEl = document.getElementById('sp-tiles');
+      tilesEl.innerHTML = '';
+      spTilePool.forEach(tile => {
+        const btn = document.createElement('button');
+        btn.disabled = tile.used || spSolved;
+        btn.textContent = tile.char;
+        btn.className = tile.used
+          ? 'w-11 h-12 sm:w-12 sm:h-14 rounded-2xl bg-slate-100 border-2 border-slate-200 text-slate-300 font-bold text-xl'
+          : 'btn-bubbly w-11 h-12 sm:w-12 sm:h-14 rounded-2xl bg-white border-2 border-sky-300 text-sky-700 font-bold text-xl shadow-md hover:bg-sky-50';
+        btn.onclick = () => tapSpellingTile(tile);
+        tilesEl.appendChild(btn);
+      });
+    }
+
+    function tapSpellingTile(tile) {
+      if (spSolved || tile.used || spCurrentInput.length >= spTargetChars.length) return;
+      playSoundPop();
+      tile.used = true;
+      spCurrentInput.push(tile);
+      renderSpellingBoard();
+
+      if (spCurrentInput.length === spTargetChars.length) {
+        checkSpellingAnswer();
+      }
+    }
+
+    function removeSpellingLetter(slotIdx) {
+      playSoundPop();
+      const removed = spCurrentInput.splice(slotIdx, 1)[0];
+      if (removed) removed.used = false;
+      renderSpellingBoard();
+    }
+
+    function clearSpellingInput() {
+      if (spSolved) return;
+      playSoundPop();
+      spCurrentInput = [];
+      spTilePool.forEach(t => t.used = false);
+      document.getElementById('sp-feedback').classList.add('hidden');
+      renderSpellingBoard();
+    }
+
+    function giveSpellingHint() {
+      if (spSolved) return;
+      const nextIdx = spCurrentInput.length;
+      if (nextIdx >= spTargetChars.length) return;
+      const neededChar = spTargetChars[nextIdx];
+      const matchTile = spTilePool.find(t => !t.used && t.char === neededChar);
+      if (matchTile) {
+        tapSpellingTile(matchTile);
+      }
+    }
+
+    function speakSpellingWord() {
+      const item = state.sessionList[state.currentIndex];
+      speakWord(item.eng);
+    }
+
+    function checkSpellingAnswer() {
+      const item = state.sessionList[state.currentIndex];
+      const attempt = spCurrentInput.map(t => t.char).join('');
+      const target = spTargetChars.join('');
+      const feedback = document.getElementById('sp-feedback');
+      feedback.classList.remove('hidden');
+
+      if (attempt === target) {
+        spSolved = true;
+        state.sessionScore++;
+        state.sessionStarsEarned++;
+        state.stars++;
+        if (!state.masteredIds.includes(item.id)) state.masteredIds.push(item.id);
+        saveProgress();
+
+        playSoundCorrect();
+        launchConfetti(30);
+        setTimeout(() => speakWord(item.eng), 250);
+
+        feedback.className = 'rounded-2xl p-3 text-center font-bold text-sm border-2 bg-emerald-50 border-emerald-300 text-emerald-700 animate-pop';
+        feedback.textContent = `🎉 Pintar! Ejaannya benar: ${item.eng}!`;
+
+        const nextBtn = document.getElementById('sp-next-btn');
+        nextBtn.textContent = state.currentIndex < state.sessionList.length - 1 ? 'Lanjut ➡' : 'Lihat Skor 🏆';
+        nextBtn.classList.remove('hidden');
+        renderSpellingBoard();
+      } else {
+        playSoundWrong();
+        feedback.className = 'rounded-2xl p-3 text-center font-bold text-sm border-2 bg-rose-50 border-rose-300 text-rose-700 animate-shake';
+        feedback.textContent = 'Hmm belum pas, coba tekan hurufnya untuk ulangi ya! 😊';
+      }
+    }
+
+    function nextSpellingQuestion() {
+      playSoundPop();
+      if (state.currentIndex < state.sessionList.length - 1) {
+        state.currentIndex++;
+        renderSpellingQuestion();
+      } else {
+        showSummary();
+      }
+    }
+
+    // =========================================================================
+    // 9. DICTIONARY (DAFTAR 100 KATA)
+    // =========================================================================
+    function openDictionary() {
+      playSoundPop();
+      document.getElementById('dict-search').value = '';
+      renderDictionary();
+      showView('view-dictionary');
+    }
+
+    function renderDictionary() {
+      const query = document.getElementById('dict-search').value.trim().toLowerCase();
+      const listEl = document.getElementById('dict-list');
+      listEl.innerHTML = '';
+
+      const filtered = VOCAB_DATA.filter(it =>
+        it.indo.toLowerCase().includes(query) ||
+        it.eng.toLowerCase().includes(query) ||
+        String(it.id) === query
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-slate-400 font-semibold text-sm">Kata tidak ditemukan 😅</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isMastered = state.masteredIds.includes(item.id);
+        const row = document.createElement('div');
+        row.className = `bg-white border-2 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-sm ${
+          isMastered ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-100'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="text-3xl bg-slate-50 w-12 h-12 rounded-xl flex items-center justify-center shrink-0">${item.emoji}</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold text-slate-400">#${item.id}</span>
+                <span class="font-bold text-slate-800 truncate">${item.indo}</span>
+                ${isMastered ? '<span class="text-xs">✅</span>' : ''}
+              </div>
+              <div class="text-sm font-bold text-indigo-600">${item.eng}</div>
+            </div>
+          </div>
+          <button onclick="speakWord('${item.eng.replace(/'/g, "\\'")}')" class="btn-bubbly bg-indigo-100 hover:bg-indigo-200 text-indigo-700 w-11 h-11 rounded-xl flex items-center justify-center text-lg shrink-0" title="Dengar suara">
+            🔊
+          </button>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // 10. RESET MODAL
+    // =========================================================================
+    function askResetProgress() {
+      playSoundPop();
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeResetModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+    function confirmResetProgress() {
+      state.masteredIds = [];
+      state.stars = 0;
+      saveProgress();
+      closeResetModal();
+      renderLevelGrid();
+      playSoundPop();
+    }
+
+    // Init App
+    window.addEventListener('DOMContentLoaded', () => {
+      loadProgress();
+      selectMode('flashcard');
+      renderLevelGrid();
+    });
+  </script>
+</body>
+</html>
